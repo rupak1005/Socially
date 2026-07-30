@@ -1,439 +1,133 @@
 <div align="center">
 
-# Socially - Full-Stack Social Media Platform
+<img width="88" height="88" alt="Socially" src="https://github.com/user-attachments/assets/42ff96d7-51d4-432e-95ec-db8b575e0dc6" />
 
-A modern, full-featured social media platform built with Next.js 15, featuring real-time interactions, user authentication, and a beautiful responsive design.
+# Socially
 
-<img width="600" height="600" alt="icon" src="https://github.com/user-attachments/assets/42ff96d7-51d4-432e-95ec-db8b575e0dc6" />
+Short updates, no noise. A small social feed built on the Next.js App Router.
 
-### [Live Link](https://socially-neon.vercel.app/)
+**[Live demo](https://socially-neon.vercel.app/)** · **[Architecture notes](./docs/ARCHITECTURE.md)**
 
 </div>
 
-##  Features
+---
 
-### Core Functionality
-- **User Authentication** - Secure sign-up/sign-in with Clerk
-- **Post Creation** - Create text and image posts
-- **Real-time Interactions** - Like, comment, and share posts
-- **User Profiles** - Customizable profiles with bio, location, and website
-- **Follow System** - Follow/unfollow users and build your network
-- **Notifications** - Real-time notifications for likes, comments, and follows
-- **Image Uploads** - Seamless image uploads with UploadThing
-- **Dark/Light Mode** - Beautiful theme switching
-- **Responsive Design** - Mobile-first, responsive across all devices
+## What it does
 
-### Advanced Features
-- **Activity Dashboard** - Track your posts, followers, and engagement
-- **User Recommendations** - Discover new people to follow
-- **Optimistic UI Updates** - Instant feedback for better UX
-- **Server-Side Rendering** - Fast page loads and SEO optimization
-- **Type Safety** - Full TypeScript implementation
-- **Error Handling** - Graceful error boundaries and fallbacks
+Post short text updates with an optional image, follow people, like and comment, and get
+notified when someone interacts with you. That is the whole product surface — four routes.
 
-## Tech Stack
+| Route                 | What it is                                                |
+| --------------------- | --------------------------------------------------------- |
+| `/`                   | Feed, composer, follow suggestions, your activity summary |
+| `/explore`            | Searchable directory of people, ranked by followers       |
+| `/notifications`      | Likes, comments and follows you received                  |
+| `/profile/[username]` | A profile with their posts and the posts they've liked    |
 
-### Frontend
-- **[Next.js 15](https://nextjs.org/)** - React framework with App Router
-- **[React 19](https://react.dev/)** - UI library with latest features
-- **[TypeScript](https://www.typescriptlang.org/)** - Type-safe JavaScript
-- **[Tailwind CSS](https://tailwindcss.com/)** - Utility-first CSS framework
-- **[Shadcn/ui](https://ui.shadcn.com/)** - Beautiful, accessible components
-- **[Lucide React](https://lucide.dev/)** - Beautiful icons
+## Stack
 
-### Backend & Database
-- **[Prisma](https://www.prisma.io/)** - Next-generation ORM
-- **[PostgreSQL](https://www.postgresql.org/)** - Robust relational database
-- **[Server Actions](https://nextjs.org/docs/app/building-your-application/data-fetching/server-actions)** - Type-safe server functions
+**Next.js 15** (App Router, React 19 Server Components) · **TypeScript** ·
+**Prisma 6** + **PostgreSQL** · **Clerk** (auth) · **UploadThing** (images) ·
+**Tailwind CSS v4** + **shadcn/ui** · **Zod 4** (validation) · **Motion** (animation) ·
+**Vitest** (tests)
 
-### Authentication & File Storage
-- **[Clerk](https://clerk.com/)** - Complete authentication solution
-- **[UploadThing](https://uploadthing.com/)** - File uploads made easy
+Tailwind v4 is configured CSS-first — the design tokens live in
+[`src/app/globals.css`](./src/app/globals.css) and there is no `tailwind.config.ts`.
 
-### Development Tools
-- **[ESLint](https://eslint.org/)** - Code linting
-- **[Prettier](https://prettier.io/)** - Code formatting
-- **[React Hot Toast](https://react-hot-toast.com/)** - Beautiful notifications
+## Running it locally
 
-## Prerequisites
+Requires **Node 20.11+** and a PostgreSQL database.
 
-Before you begin, ensure you have the following installed:
-- Node.js 18.0 or later
-- npm, yarn, or pnpm
-- PostgreSQL database
-- Git
-
-## Quick Start
-
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/rupak1005/socially.git
-cd socially/my-app
-```
-
-### 2. Install Dependencies
-```bash
+cd socially
 npm install
-# or
-yarn install
-# or
-pnpm install
-```
 
-### 3. Environment Setup
-Create a `.env.local` file in the root directory:
+cp .env.example .env.local   # then fill in the values
+npm run db:push              # create the schema
 
-```env
-# Database
-DATABASE_URL="postgresql://username:password@localhost:5432/socially"
-
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="your_clerk_publishable_key"
-CLERK_SECRET_KEY="your_clerk_secret_key"
-NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
-NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/"
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/"
-
-# UploadThing
-UPLOADTHING_SECRET="your_uploadthing_secret"
-UPLOADTHING_APP_ID="your_uploadthing_app_id"
-```
-
-### 4. Database Setup
-```bash
-# Generate Prisma client
-npx prisma generate
-
-# Push database schema
-npx prisma db push
-
-# (Optional) Seed the database
-npx prisma db seed
-```
-
-### 5. Start Development Server
-```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) to see your application.
+Open <http://localhost:3000>.
 
-## Project Structure
+Every environment variable is validated at boot — see [`.env.example`](./.env.example) for
+what each one is and where to get it. A missing or malformed value fails immediately with the
+field name rather than surfacing later as a confusing runtime error.
+
+You will need a free [Clerk](https://dashboard.clerk.com) application and a free
+[UploadThing](https://uploadthing.com/dashboard) app. Any Postgres will do —
+[Neon](https://neon.tech) is what the demo uses.
+
+## Scripts
+
+| Script                  | What it does                                           |
+| ----------------------- | ------------------------------------------------------ |
+| `npm run dev`           | Dev server (Turbopack)                                 |
+| `npm run build`         | Production build                                       |
+| `npm run verify`        | `typecheck` → `lint` → `test`. Run this before a PR.   |
+| `npm run typecheck`     | `tsc --noEmit`                                         |
+| `npm run lint`          | ESLint 9, type-aware                                   |
+| `npm run format`        | Prettier                                               |
+| `npm run test`          | Vitest, single run                                     |
+| `npm run test:coverage` | Coverage over the validation, action and domain layers |
+| `npm run db:push`       | Push the Prisma schema (development)                   |
+| `npm run db:migrate`    | Create and apply a migration                           |
+| `npm run db:studio`     | Prisma Studio                                          |
+
+## How the code is organised
+
 ```
-my-app/
-├── prisma/
-│ └── schema.prisma # Database schema
-├── src/
-│ ├── actions/ # Server actions
-│ │ ├── notification.action.ts
-│ │ ├── post.action.ts
-│ │ ├── profile.action.ts
-│ │ └── user.action.ts
-│ ├── app/ # App Router pages
-│ │ ├── api/
-│ │ │ └── uploadthing/ # File upload API
-│ │ ├── notifications/ # Notifications page
-│ │ ├── profile/
-│ │ │ └── [username]/ # Dynamic user profiles
-│ │ ├── globals.css # Global styles
-│ │ ├── layout.tsx # Root layout
-│ │ └── page.tsx # Home page
-│ ├── components/ # Reusable components
-│ │ ├── ui/ # Shadcn/ui components
-│ │ ├── CreatePost.tsx
-│ │ ├── PostCard.tsx
-│ │ ├── Navbar.tsx
-│ │ └── ...
-│ ├── lib/ # Utility libraries
-│ │ ├── prisma.ts # Prisma client
-│ │ ├── uploadthing.ts # UploadThing config
-│ │ └── utils.ts # Utility functions
-│ └── middleware.ts # Clerk middleware
-├── public/ # Static assets
-├── package.json
-├── tailwind.config.ts # Tailwind configuration
-├── tsconfig.json # TypeScript configuration
-└── next.config.ts # Next.js configuration
-```
-
-## Database Schema
-
-### Core Models
-
-#### User
-```prisma
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  username  String   @unique
-  clerkId   String   @unique
-  name      String?
-  bio       String?
-  image     String?
-  location  String?
-  website   String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  
-  // Relations
-  posts         Post[]
-  comments      Comment[]
-  likes         Like[]
-  followers     Follows[] @relation("following")
-  following     Follows[] @relation("follower")
-  notifications Notification[] @relation("userNotifications")
-}
+src/
+  app/              Routes only — thin. Metadata, boundaries, composition.
+  features/         Vertical slices: posts, users, notifications
+    <slice>/
+      model/          Domain types, mappers, Zod schemas
+      api/            Repository (queries) + server actions (auth, validation, cache)
+      components/     UI for this slice
+      hooks/          Client state for this slice
+      index.ts        Public entry point — the only way in from outside
+  components/
+    ui/             shadcn/ui primitives. Generic, no app knowledge.
+    common/         App-wide building blocks (avatar, empty state, pending button)
+    layout/         App shell (nav, sidebar, page shells)
+    providers/      Theme, viewer context
+  server/           Infrastructure: db, auth, action boundary, rate limiting, env
+  lib/              Pure, framework-agnostic helpers (format, url, motion tokens)
 ```
 
-#### Post
-```prisma
-model Post {
-  id        String   @id @default(cuid())
-  authorId  String
-  content   String?
-  image     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  
-  // Relations
-  author        User @relation(fields: [authorId], references: [id])
-  comments      Comment[]
-  likes         Like[]
-  notifications Notification[]
-}
-```
+Two rules are enforced by ESLint rather than by convention:
 
-#### Notification Types
-- `LIKE` - When someone likes your post
-- `COMMENT` - When someone comments on your post  
-- `FOLLOW` - When someone follows you
+1. A feature slice reaches a **sibling** slice only through `@/features/<name>`, never its
+   internals.
+2. Only repositories touch the database. Components and routes consume domain types.
 
-## UI Components
+The reasoning behind the layering, the server-action trust boundary, and the design-system
+decisions is in **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — including the parts that
+are deliberately unfinished.
 
-### Design System
-- **Consistent Spacing** - 4px, 8px, 16px, 24px, 32px scale
-- **Color Palette** - Primary, secondary, accent, and semantic colors
-- **Typography** - Font sizes from 12px to 48px with proper line heights
-- **Border Radius** - 4px, 8px, 12px, 16px scale
-- **Shadows** - Subtle elevation system
+## Data model
 
-### Key Components
-- **PostCard** - Interactive post display with like/comment actions
-- **CreatePost** - Rich post creation with image upload
-- **UserProfile** - Comprehensive user profile display
-- **Navbar** - Responsive navigation with mobile menu
-- **Sidebar** - User info and recommendations
-- **NotificationCard** - Real-time notification display
+Six models in [`prisma/schema.prisma`](./prisma/schema.prisma): `User`, `Post`, `Comment`,
+`Like`, `Follows`, `Notification`.
 
-## API Routes & Server Actions
-
-### Server Actions
-All server actions are located in `src/actions/`:
-
-#### User Actions (`user.action.ts`)
-- `syncUser()` - Sync Clerk user with database
-- `getUserByClerkId()` - Fetch user by Clerk ID
-- `getDbUserId()` - Get database user ID
-- `getUserStats()` - Get user activity statistics
-- `toggleFollow()` - Follow/unfollow user
-- `getRandomUsers()` - Get user recommendations
-
-#### Post Actions (`post.action.ts`)
-- `createPost()` - Create new post
-- `getPosts()` - Fetch all posts
-- `toggleLike()` - Like/unlike post
-- `createComment()` - Add comment to post
-- `deletePost()` - Delete user's post
-
-#### Profile Actions (`profile.action.ts`)
-- `getProfileByUsername()` - Get user profile
-- `getUserPosts()` - Get user's posts
-- `getUserLikedPosts()` - Get posts liked by user
-- `updateProfile()` - Update user profile
-- `isFollowing()` - Check follow status
-
-#### Notification Actions (`notification.action.ts`)
-- `getNotifications()` - Get user notifications
-- `markNotificationsAsRead()` - Mark notifications as read
-
-## Performance Optimizations
-
-### Next.js Optimizations
-- **Server Components** - Default server rendering for better performance
-- **Client Components** - Strategic use for interactivity
-- **Image Optimization** - Next.js Image component with lazy loading
-- **Code Splitting** - Automatic code splitting per route
-- **Static Generation** - Pre-rendered pages where possible
-
-### Database Optimizations
-- **Composite Indexes** - Optimized queries for common patterns
-- **Eager Loading** - Efficient data fetching with Prisma includes
-- **Connection Pooling** - Efficient database connections
-- **Query Optimization** - Minimized N+1 queries
-
-### UX Optimizations
-- **Optimistic Updates** - Instant UI feedback for likes/comments
-- **Loading States** - Skeleton screens and loading indicators
-- **Error Boundaries** - Graceful error handling
-- **Toast Notifications** - Non-intrusive user feedback
-
-## Security Features
-
-### Authentication
-- **Clerk Integration** - Secure authentication with social logins
-- **Session Management** - Automatic session handling
-- **Route Protection** - Middleware-based route protection
-- **CSRF Protection** - Built-in CSRF protection
-
-### Data Validation
-- **Server-side Validation** - All inputs validated on server
-- **Type Safety** - TypeScript for compile-time safety
-- **Sanitization** - User input sanitization
-- **Rate Limiting** - API rate limiting (recommended for production)
-
-## Responsive Design
-
-### Breakpoints
-- **Mobile** - < 768px
-- **Tablet** - 768px - 1024px
-- **Desktop** - > 1024px
-
-### Mobile Features
-- **Touch Gestures** - Swipe and tap interactions
-- **Mobile Menu** - Collapsible navigation
-- **Optimized Images** - Responsive image sizing
-- **Touch Targets** - Minimum 44px touch targets
+`Follows` uses a composite primary key `(followerId, followingId)` so a duplicate follow is
+impossible at the database level, and `Like` has a matching unique constraint on
+`(userId, postId)`. Constraints, not application checks — the database is the last place a
+correctness rule can be bypassed.
 
 ## Deployment
 
-### Vercel (Recommended)
-1. Push your code to GitHub
-2. Connect your repository to Vercel
-3. Add environment variables
-4. Deploy automatically on push
+Deploys to Vercel with no configuration beyond environment variables. Set the same variables
+listed in `.env.example`; `NEXT_PUBLIC_APP_URL` is only needed for a custom domain, since
+preview deployments derive their origin automatically.
 
-### Environment Variables for Production
-```env
-DATABASE_URL="your_production_database_url"
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="your_production_clerk_key"
-CLERK_SECRET_KEY="your_production_clerk_secret"
-UPLOADTHING_SECRET="your_production_uploadthing_secret"
-UPLOADTHING_APP_ID="your_production_uploadthing_app_id"
-```
-
-### Database Migration
-```bash
-# Generate and apply migrations
-npx prisma migrate deploy
-```
-
-## Testing
-
-### Testing Strategy
-- **Unit Tests** - Component and function testing
-- **Integration Tests** - API route testing
-- **E2E Tests** - Full user journey testing
-
-### Running Tests
-```bash
-# Unit tests
-npm run test
-
-# E2E tests
-npm run test:e2e
-
-# Coverage report
-npm run test:coverage
-```
-
-## Development Workflow
-
-### Git Workflow
-1. Create feature branch from `main`
-2. Make changes and commit with conventional commits
-3. Create pull request
-4. Review and merge
-
-### Code Standards
-- **ESLint** - Code linting rules
-- **Prettier** - Consistent code formatting
-- **TypeScript** - Strict type checking
-- **Conventional Commits** - Standardized commit messages
-
-## Monitoring & Analytics
-
-### Performance Monitoring
-- **Web Vitals** - Core web vitals tracking
-- **Error Tracking** - Runtime error monitoring
-- **Performance Metrics** - Page load times and interactions
-
-### User Analytics
-- **User Engagement** - Track user interactions
-- **Feature Usage** - Monitor feature adoption
-- **Conversion Metrics** - Sign-up and engagement rates
-
-## Contributing
-
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-### Development Setup
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-### Code of Conduct
-Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
+Use `npx prisma migrate deploy` in production rather than `db:push`.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- **Next.js Team** - Amazing React framework
-- **Clerk** - Seamless authentication
-- **Prisma** - Excellent ORM
-- **Tailwind CSS** - Beautiful utility-first CSS
-- **Shadcn/ui** - Gorgeous component library
-- **UploadThing** - Simple file uploads
-
-## Support
-
-- **Documentation** - [docs.socially.com](https://docs.socially.com)
-- **Issues** - [GitHub Issues](https://github.com/yourusername/socially/issues)
-- **Discussions** - [GitHub Discussions](https://github.com/yourusername/socially/discussions)
-- **Email** - support@socially.com
-
-## Roadmap
-
-### Upcoming Features
-- [ ] Direct Messaging
-- [ ] Stories (24h posts)
-- [ ] Video Posts
-- [ ] Advanced Search
-- [ ] User Verification
-- [ ] Mobile App (React Native)
-- [ ] Real-time Chat
-- [ ] Post Scheduling
-- [ ] Advanced Analytics
-- [ ] Content Moderation
-
-### Performance Improvements
-- [ ] Edge Functions
-- [ ] CDN Integration
-- [ ] Database Optimization
-- [ ] Caching Strategy
-- [ ] Progressive Web App
+MIT — see [LICENSE](./LICENSE).
 
 ---
 
-**Built with ❤️ by [Rupak Kumar](https://github.com/rupak1005)**
-
- Star this repo if you find it helpful!
+Built by [Rupak Kumar](https://github.com/rupak1005).

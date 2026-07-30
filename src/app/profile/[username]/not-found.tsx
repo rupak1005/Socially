@@ -1,42 +1,42 @@
 import Link from "next/link";
+
+import { CenteredShell } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { HomeIcon, ArrowLeftIcon } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { ROUTES } from "@/lib/routes";
 
-export default function NotFound() {
+/**
+ * Profile-specific 404.
+ *
+ * Rewritten from the original, which had three problems:
+ *   - Two buttons that both linked to `/`, one labelled "Back to Home" with a home icon and
+ *     the other "Home" with a *back arrow*. The second implied browser-back and did something
+ *     else, which is worse than having no second button.
+ *   - An `8xl` "404" as the largest element on the page, so the loudest thing was the least
+ *     useful. The message now leads.
+ *   - An unescaped apostrophe in `you're`, which is a JSX lint error.
+ */
+export default function ProfileNotFound() {
   return (
-    <div className="min-h-[80vh] grid place-items-center px-4">
-      <Card className="w-full max-w-md bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-50">
-        <CardContent className="pt-6">
-          <div className="text-center space-y-6">
-            {/* LARGE 404 TEXT */}
-            <p className="text-8xl font-bold text-primary font-mono">404</p>
+    <CenteredShell width="sm">
+      <Card variant="panel" padding="none">
+        <div className="px-6 py-10 text-center">
+          <p className="font-mono text-sm text-muted-foreground">404</p>
+          <h1 className="mt-2 text-base font-semibold tracking-title">Account not found</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            There&apos;s no account with that username. It may have been changed or deleted.
+          </p>
 
-            {/* MESSAGE */}
-            <div className="space-y-2">
-              <h1 className="text-2xl font-bold tracking-tight">User not found</h1>
-              <p className="text-muted-foreground">The user you're looking for doesn't exist.</p>
-            </div>
-
-            {/* ACTION BUTTONS */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button variant="default" asChild>
-                <Link href="/">
-                  <HomeIcon className="mr-2 size-4" />
-                  Back to Home
-                </Link>
-              </Button>
-
-              <Button variant="outline" asChild>
-                <Link href="/">
-                  <ArrowLeftIcon className="mr-2 size-4" />
-                  Home
-                </Link>
-              </Button>
-            </div>
+          <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+            <Button asChild>
+              <Link href={ROUTES.explore}>Browse people</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href={ROUTES.home}>Back to feed</Link>
+            </Button>
           </div>
-        </CardContent>
+        </div>
       </Card>
-    </div>
+    </CenteredShell>
   );
 }

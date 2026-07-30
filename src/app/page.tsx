@@ -1,120 +1,96 @@
-import { getPosts } from "@/actions/post.action";
-import { getDbUserId, getUserStats } from "@/actions/user.action";
-import CreatePost from "@/components/CreatePost";
-import ModeToggle from "@/components/ModeToggle";
-import PostCard from "@/components/PostCard";
+import { SignInButton } from "@clerk/nextjs";
+import { MessageSquareIcon } from "lucide-react";
+import { Suspense } from "react";
+
+import { EmptyState } from "@/components/common/empty-state";
+import { FeedShell } from "@/components/layout/page-shell";
+import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
-import WhoToFollow from "@/components/WhoToFollow";
-import { SignedIn, SignedOut, SignInButton, UserButton, UserProfile } from "@clerk/nextjs";
-import { currentUser } from "@clerk/nextjs/server";
-import Image from "next/image";
-import Link from "next/link";
+import { FeedLoader } from "@/features/posts/components/feed-loader";
+import { PostComposer } from "@/features/posts/components/post-composer";
+import { PostFeedSkeleton } from "@/features/posts/components/post-skeleton";
+import { getViewer } from "@/server/auth/viewer";
 
-export default async function Home() {
-  const user = await currentUser();
-  const posts = await getPosts();
-  const dbUserId = await getDbUserId();
-  const userStats = user ? await getUserStats(user.id) : null;
-  
+/**
+ * Home feed.
+ *
+ * The original version of this file had a hard runtime crash: it was an `async` Server
+ * Component that rendered
+ *
+ *   <Button onClick={() => document.querySelector('textarea')?.focus()}>
+ *
+ * inside its empty state. React throws "Event handlers cannot be passed to Client Component
+ * props" for that, so the signed-in-with-no-posts case — the state every brand-new user lands
+ * in — failed to render at all. It also imported seven symbols it never used
+ * (`ModeToggle`, `Image`, `Link`, `UserButton`, `UserProfile`, `SignedIn`, `SignedOut`) and
+ * awaited four independent queries sequentially.
+ *
+ * Now: one `getViewer()` call (memoised per request, so the sidebar's panels reuse it), and the
+ * feed streams behind `<Suspense>` so the composer and sidebar paint without waiting on the
+ * posts query.
+ */
+export default async function HomePage() {
+  const viewer = await getViewer();
+
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Main Content */}
-        <div className="lg:col-span-8">
-          {/* Welcome Section for Unauthenticated Users */}
-          {!user && (
-            <div className="mb-8 p-6 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-xl border border-blue-200/50 dark:border-blue-800/50">
-              <div className="text-center space-y-4">
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-900 to-purple-900 bg-clip-text text-transparent">
-                  Welcome to Socially
-                </h1>
-                <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-                  Connect with friends, share your thoughts, and discover amazing content from people around the world.
-                </p>
-                <div className="flex justify-center gap-4">
-                  <SignInButton mode="modal">
-                    <Button size="lg" className="bg-gradient-to-r from-blue-800 to-purple-800 hover:from-blue-900 hover:to-purple-900 dark:text-white">
-                      Get Started
-                    </Button>
-                  </SignInButton>
-                  <Button variant="outline" size="lg">
-                    Learn More
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+    <FeedShell sidebar={<Sidebar isAuthenticated={viewer !== null} />}>
+      <div className="space-y-4">
+        {viewer ? <PostComposer /> : <WelcomePanel />}
 
-          {/* Create Post Section */}
-          {user && (
-            <div className="mb-6">
-              <CreatePost />
-            </div>
-          )}
-
-          {/* Posts Feed */}
-          <div className="space-y-6">
-            {posts.length > 0 ? (
-              posts.map((post) => (
-                <PostCard key={post.id} post={post} dbUserId={dbUserId} />
-              ))
-            ) : (
-              <div className="text-center py-12">
-                <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-4">
-                  <svg className="w-12 h-12 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
-                </div>
-                <h3 className="text-xl font-semibold mb-2">No posts yet</h3>
-                <p className="text-muted-foreground mb-6">
-                  {user ? "Be the first to share something!" : "Sign in to see posts from your network"}
-                </p>
-                {user ? (
-                  <Button onClick={() => document.querySelector('textarea')?.focus()}>
-                    Create your first post
-                  </Button>
-                ) : (
-                  <SignInButton mode="modal">
-                    <Button>Sign in to get started</Button>
-                  </SignInButton>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div className="lg:col-span-4">
-          <div className="sticky top-20 space-y-6">
-            <WhoToFollow />
-            
-            {/* Quick Stats for Authenticated Users */}
-            {user && userStats && (
-              <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/10 dark:to-emerald-950/10 rounded-xl border border-green-200/10 dark:border-green-800/50 p-6">
-                <h3 className="font-semibold text-green-800 dark:text-green-200 mb-4">Your Activity</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Posts created</span>
-                    <span className="font-medium">{userStats.postsCreated}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">People followed</span>
-                    <span className="font-medium">{userStats.peopleFollowed}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Likes received</span>
-                    <span className="font-medium">{userStats.likesReceived}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Followers</span>
-                    <span className="font-medium">{userStats.followers}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <Suspense fallback={<PostFeedSkeleton />}>
+          <FeedLoader
+            emptyState={
+              <EmptyState
+                icon={MessageSquareIcon}
+                title="Nothing here yet"
+                description={
+                  viewer
+                    ? "Be the first to post something."
+                    : "Sign in to start following people and see their posts."
+                }
+                action={
+                  viewer ? null : (
+                    <SignInButton mode="modal">
+                      <Button size="sm">Sign in</Button>
+                    </SignInButton>
+                  )
+                }
+              />
+            }
+          />
+        </Suspense>
       </div>
-    </div>
+    </FeedShell>
+  );
+}
+
+/**
+ * Signed-out introduction.
+ *
+ * Replaces a panel built from `bg-gradient-to-r from-blue-50 to-purple-50` with
+ * `bg-clip-text text-transparent` gradient heading text and a gradient "Get Started" button —
+ * plus a "Learn More" button that was wired to nothing at all, so the one thing a visitor
+ * might click did nothing.
+ *
+ * Gradient text is also an accessibility problem: `text-transparent` with a background clip
+ * means the heading has no computed colour, so it fails contrast checks and disappears
+ * entirely in forced-colors/high-contrast mode. Type hierarchy and spacing carry the emphasis
+ * here instead, which is what the products this is aiming at actually do.
+ */
+function WelcomePanel() {
+  return (
+    <section className="rounded-xl border surface-panel px-6 py-8 text-center sm:px-8 sm:py-10">
+      <h1 className="text-2xl font-semibold tracking-display sm:text-3xl">
+        Short updates, no noise.
+      </h1>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+        Post what you&apos;re thinking, follow the people you care about, and skip everything else.
+      </p>
+      <div className="mt-6">
+        <SignInButton mode="modal">
+          <Button size="lg">Get started</Button>
+        </SignInButton>
+      </div>
+    </section>
   );
 }

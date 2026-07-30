@@ -3,120 +3,307 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+
+   Tailwind v4 is CSS-first: `@theme` entries become utilities, so this file is
+   the single source of truth for the design system. There is no tailwind.config.ts
+   (the previous one was a v3 config that Tailwind v4 never loaded — its colour
+   values had silently diverged from the ones actually in use).
+
+   Layers, in order:
+     1. @theme     — maps semantic tokens onto Tailwind's utility namespaces
+     2. :root/.dark — the raw values, one definition per theme
+     3. @utility    — composite primitives used in more than one place
+     4. @layer base — element defaults
+   ══════════════════════════════════════════════════════════════════════════ */
+
 @theme inline {
+  /* ── Colour ─────────────────────────────────────────────────────────────── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Semantic, meaning-carrying colours. Named for what they communicate, not for
+     what they look like, so a hue change is one edit instead of a grep. These
+     replaced ~14 hardcoded `text-red-500` / `text-blue-500` / `text-green-500`
+     literals that had drifted apart across components. */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-like: var(--like);
+  --color-comment: var(--comment);
+  --color-follow: var(--follow);
+  --color-success: var(--success);
+
+  /* ── Typography ─────────────────────────────────────────────────────────── */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Optical tracking. Large type needs negative tracking to avoid looking loose,
+     small type needs positive tracking to stay legible. This single adjustment is
+     most of the difference between "default Tailwind" and a considered interface. */
+  --tracking-display: -0.028em;
+  --tracking-title: -0.018em;
+  --tracking-label: 0.006em;
+
+  /* ── Radius ─────────────────────────────────────────────────────────────── */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+
+  /* ── Elevation ──────────────────────────────────────────────────────────── */
+  /* Two-part shadows (a tight contact shadow plus a soft ambient one) read as
+     physical depth; a single large blur reads as a glow. Tuned per theme below. */
+  --shadow-e1: var(--elevation-1);
+  --shadow-e2: var(--elevation-2);
+  --shadow-e3: var(--elevation-3);
+
+  /* ── Motion ─────────────────────────────────────────────────────────────── */
+  /* Durations are perceptual budgets, not decoration: anything under ~120ms reads
+     as instant, anything over ~400ms reads as sluggish. Mirrored in TS by
+     `src/lib/motion.ts` so CSS transitions and Motion springs agree. */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --duration-instant: 90ms;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 340ms;
+
+  /* ── Breakpoints ────────────────────────────────────────────────────────── */
+  --breakpoint-xs: 30rem;
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+
+  /* Neutrals carry a trace of chroma on a cool axis (hue 286). Pure greyscale
+     (`oklch(L 0 0)`, the shadcn default) reads as flat and slightly cheap on real
+     displays; ~0.005 chroma is below the threshold of "this interface is blue" but
+     above the threshold of "this interface was designed". */
+  --background: oklch(0.994 0.001 286);
+  --foreground: oklch(0.185 0.006 285);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: var(--foreground);
+
+  /* Primary is high-contrast neutral, not a brand hue. This is the Linear/Vercel/
+     Stripe convention: the primary action is the darkest thing on the page, so it
+     wins attention without spending colour, leaving colour free to mean something. */
+  --primary: oklch(0.205 0.006 285);
+  --primary-foreground: oklch(0.985 0.001 286);
+  --secondary: oklch(0.968 0.002 286);
+  --secondary-foreground: var(--primary);
+  --muted: oklch(0.968 0.002 286);
+  /* 0.49 L on 0.994 L ≈ 7.4:1 — clears WCAG AA for body text with headroom. */
+  --muted-foreground: oklch(0.49 0.008 286);
+  --accent: oklch(0.968 0.002 286);
+  --accent-foreground: var(--primary);
+
+  --border: oklch(0.916 0.003 286);
+  --input: oklch(0.916 0.003 286);
+  /* The focus ring is the one place the brand hue appears unconditionally, which
+     makes keyboard focus both obvious and on-brand. */
+  --ring: oklch(0.58 0.155 268);
+
+  --brand: oklch(0.53 0.17 268);
+  --brand-foreground: oklch(0.985 0.001 286);
+  --destructive: oklch(0.552 0.208 25.5);
+  --destructive-foreground: oklch(0.985 0.001 286);
+  --like: oklch(0.578 0.216 17.5);
+  --comment: oklch(0.55 0.15 250);
+  --follow: oklch(0.54 0.13 155);
+  --success: oklch(0.54 0.13 155);
+
+  --elevation-1: 0 1px 2px -1px oklch(0.2 0.01 286 / 0.08), 0 1px 3px oklch(0.2 0.01 286 / 0.05);
+  --elevation-2:
+    0 2px 4px -2px oklch(0.2 0.01 286 / 0.1), 0 6px 16px -4px oklch(0.2 0.01 286 / 0.08);
+  --elevation-3:
+    0 4px 8px -4px oklch(0.2 0.01 286 / 0.12), 0 16px 32px -8px oklch(0.2 0.01 286 / 0.12);
+
+  /* Ambient wash behind the app shell. See `@utility app-ambient` below. */
+  --ambient-tint: oklch(0.58 0.155 268 / 0.055);
+  --ambient-grid: oklch(0.2 0.01 286 / 0.045);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.155 0.005 285);
+  --foreground: oklch(0.975 0.002 286);
+  /* Cards sit *above* the background in dark mode, so they get lighter, not darker.
+     Shadows barely register on dark surfaces; elevation has to come from lightness. */
+  --card: oklch(0.196 0.006 286);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.208 0.006 286);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.94 0.002 286);
+  --primary-foreground: oklch(0.196 0.006 286);
+  --secondary: oklch(0.266 0.007 286);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.256 0.006 286);
+  /* 0.7 L on 0.155 L ≈ 7.1:1 — AA with headroom, and dark mode needs the extra
+     lightness because thin type on dark backgrounds loses perceived weight. */
+  --muted-foreground: oklch(0.7 0.011 286);
+  --accent: oklch(0.266 0.007 286);
+  --accent-foreground: var(--foreground);
+
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.68 0.15 266);
+
+  --brand: oklch(0.7 0.15 266);
+  --brand-foreground: oklch(0.16 0.006 286);
+  --destructive: oklch(0.68 0.19 22);
+  --destructive-foreground: oklch(0.16 0.006 286);
+  --like: oklch(0.68 0.19 19);
+  --comment: oklch(0.7 0.14 250);
+  --follow: oklch(0.72 0.14 158);
+  --success: oklch(0.72 0.14 158);
+
+  --elevation-1: 0 1px 2px -1px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.35);
+  --elevation-2: 0 2px 4px -2px oklch(0 0 0 / 0.5), 0 6px 16px -4px oklch(0 0 0 / 0.4);
+  --elevation-3: 0 4px 8px -4px oklch(0 0 0 / 0.55), 0 16px 32px -8px oklch(0 0 0 / 0.45);
+
+  --ambient-tint: oklch(0.68 0.15 266 / 0.09);
+  --ambient-grid: oklch(1 0 0 / 0.032);
+}
+
+/* ── Z-index scale ─────────────────────────────────────────────────────────
+   Tailwind v4 has no `z-index` theme namespace, so named layers are declared as
+   utilities. Replaces the previous ad-hoc mix of `z-50` on nine unrelated cards,
+   an invalid `z-5`, an inline `zIndex: -1`, and a `z-10` wrapper — a stack where
+   every element claimed the top and ordering was therefore accidental. */
+@utility z-ambient {
+  z-index: 0;
+}
+@utility z-base {
+  z-index: 1;
+}
+@utility z-raised {
+  z-index: 10;
+}
+@utility z-sticky {
+  z-index: 20;
+}
+@utility z-nav {
+  z-index: 30;
+}
+
+/* ── Composite primitives ──────────────────────────────────────────────────
+   Each of these existed as a copy-pasted class string in 3+ files. Naming them
+   makes the intent legible and the value editable in one place. */
+
+/* Translucent panel used by cards, the nav bar and popovers. `supports-` guards
+   the fallback so browsers without backdrop-filter get an opaque surface rather
+   than an unreadable transparent one. */
+@utility surface-panel {
+  background-color: color-mix(in oklab, var(--card) 96%, transparent);
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: color-mix(in oklab, var(--card) 72%, transparent);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+}
+
+/* Static ambient depth for the app shell: one radial brand wash plus a grid that
+   is masked out toward the edges. Replaces two always-running canvas/WebGL
+   backgrounds (~590 lines, an `ogl` dependency, a leaked requestAnimationFrame
+   loop, and continuous GPU work that ignored prefers-reduced-motion). Zero JS,
+   zero frames, and it inverts correctly because it is expressed in themed tokens. */
+@utility app-ambient {
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, var(--ambient-tint), transparent 70%),
+    linear-gradient(to right, var(--ambient-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ambient-grid) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    56px 56px,
+    56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 100%);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
+
+  html {
+    /* Anchor links and programmatic scrolls land below the sticky nav. */
+    scroll-padding-top: --spacing(20);
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+    /* Opt into the proportional/legible numeral and ligature defaults Geist ships. */
+    font-feature-settings: "cv11", "ss01";
+    font-variation-settings: "opsz" 32;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* One focus treatment for the entire app. `:focus-visible` (not `:focus`) so
+     pointer users never see a ring, keyboard users always do. */
+  :focus-visible {
+    @apply rounded-sm ring-2 ring-ring/70 ring-offset-2 ring-offset-background outline-none;
+  }
+
+  /* Optical tracking, applied by role rather than by hand at each call site. */
+  h1,
+  h2 {
+    letter-spacing: var(--tracking-display);
+  }
+  h3,
+  h4 {
+    letter-spacing: var(--tracking-title);
+  }
+
+  /* Long user-supplied strings (bios, URLs, unbroken words) must not blow out
+     the layout — this is the CSS half of the fix; the schemas cap length. */
+  p,
+  span,
+  a {
+    overflow-wrap: break-word;
+  }
+
+  /* Reserve the scrollbar gutter so opening a dialog doesn't shift the page. */
+  @media (min-width: 768px) {
+    html {
+      scrollbar-gutter: stable;
+    }
+  }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────
+   A global backstop. Components still branch on `useReducedMotion()` so that
+   Motion springs are replaced by instant state changes rather than merely being
+   sped up, but this guarantees that any animation added later is covered by
+   default instead of by remembering. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

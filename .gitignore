@@ -30,9 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files — never commit real values
 .env
+.env*.local
+# ...but the template must be committed, or `cp .env.example .env.local` fails on a fresh clone.
+# The previous `.env*` pattern silently swallowed it.
+!.env.example
 
 # vercel
 .vercel
